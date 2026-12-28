@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Nexus — Organização pessoal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="container">
+
+    <section id="authScreen" class="auth-card">
+
+      <div class="brand">
+        <div class="brand-icon">N</div>
+        <h1>NEXUS</h1>
+        <p>Seu espaço de organização pessoal.</p>
+      </div>
+
+      <div id="loginView">
+        <h2>Bem-vindo de volta</h2>
+        <p class="subtitle">Entre na sua conta para continuar.</p>
+
+        <form id="loginForm">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email"
+                 placeholder="seu@email.com" required>
+
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password"
+                 placeholder="Sua senha" required>
+
+          <button type="submit" class="primary-btn">
+            Entrar
+          </button>
+        </form>
+
+        <button id="forgotPassword" class="text-btn">
+          Esqueci minha senha
+        </button>
+
+        <p class="switch-text">
+          Ainda não tem conta?
+          <button id="showRegister" class="text-btn">
+            Criar conta
+          </button>
+        </p>
+      </div>
+
+      <div id="registerView" class="hidden">
+        <h2>Crie sua conta</h2>
+        <p class="subtitle">Comece a organizar sua rotina.</p>
+
+        <form id="registerForm">
+          <label for="registerName">Nome</label>
+          <input id="registerName" type="text"
+                 placeholder="Seu nome" required>
+
+          <label for="registerEmail">E-mail</label>
+          <input id="registerEmail" type="email"
+                 placeholder="seu@email.com" required>
+
+          <label for="registerPassword">Senha</label>
+          <input id="registerPassword" type="password"
+                 placeholder="Mínimo de 6 caracteres"
+                 minlength="6" required>
+
+          <button type="submit" class="primary-btn">
+            Criar minha conta
+          </button>
+        </form>
+
+        <p class="switch-text">
+          Já possui uma conta?
+          <button id="showLogin" class="text-btn">
+            Fazer login
+          </button>
+        </p>
+      </div>
+
+      <p id="message" class="message" role="status"
+         aria-live="polite"></p>
+
+    </section>
+
+    <section id="dashboardScreen" class="dashboard hidden">
+
+      <header class="dashboard-header">
+        <div class="brand-small">
+          <div class="brand-icon">N</div>
+          <strong>NEXUS</strong>
+        </div>
+        <button id="logoutBtn" class="logout-btn">
+          Sair
+        </button>
+      </header>
+
+      <div class="welcome">
+        <p class="subtitle">PAINEL PESSOAL</p>
+        <h2>Olá, <span id="userName">usuário</span>.</h2>
+        <p>Seu espaço está pronto para organizar sua rotina.</p>
+      </div>
+
+      <div class="modules">
+        <article class="module-card">
+          <span class="module-icon">▦</span>
+          <h3>Agenda</h3>
+          <p>Organize seus compromissos.</p>
+          <span class="coming-soon">Em desenvolvimento</span>
+        </article>
+
+        <article class="module-card">
+          <span class="module-icon">R$</span>
+          <h3>Financeiro</h3>
+          <p>Acompanhe suas receitas e despesas.</p>
+          <span class="coming-soon">Em desenvolvimento</span>
+        </article>
+
+        <article class="module-card">
+          <span class="module-icon">▤</span>
+          <h3>Relatórios</h3>
+          <p>Visualize sua organização financeira.</p>
+          <span class="coming-soon">Em desenvolvimento</span>
+        </article>
+      </div>
+
+      <footer>
+        NEXUS · Organização pessoal
+      </footer>
+
+    </section>
+
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
