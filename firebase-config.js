@@ -1,11 +1,11 @@
 
 const firebaseConfig = {
-  apiKey: "COLE_SUA_API_KEY",
-  authDomain: "COLE_SEU_AUTH_DOMAIN",
-  projectId: "COLE_SEU_PROJECT_ID",
-  storageBucket: "COLE_SEU_STORAGE_BUCKET",
-  messagingSenderId: "COLE_SEU_MESSAGING_SENDER_ID",
-  appId: "COLE_SEU_APP_ID"
+  apiKey: "AIzaSyAh6xXzvQqvxwmuJ3gem4htsPV70g5i85U",
+  authDomain: "agenda-teste-80358.firebaseapp.com",
+  projectId: "agenda-teste-80358",
+  storageBucket: "agenda-teste-80358.firebasestorage.app",
+  messagingSenderId: "923493931501",
+  appId: "1:923493931501:web:9bab1ec275e3ce3e78afe4"
 };
 
 firebase.initializeApp(firebaseConfig);
