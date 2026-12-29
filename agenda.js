@@ -42,7 +42,23 @@ el('weekLabel').onclick=()=>{el('dayJump').value=format(anchor,true);window.Nexu
 // Shared, device-local time scale; no changes to event dates or storage.
 const zoomLevels=[40,60,80,100,125,150,200];
 let zoom=100;try{const saved=Number(localStorage.getItem('nexus-day-zoom'));if(zoomLevels.includes(saved))zoom=saved;}catch(_){}
-function applyZoom(){for(const [prefix,id] of [['day','calendar'],['preview','previewCalendar']]){const target=el(id);target.style.setProperty('--day-slot-height',Math.round(29*zoom/100)+'px');target.classList.toggle('compact-day',zoom<80);el(prefix+'ZoomReset').textContent=zoom+'%';el(prefix+'ZoomMinus').disabled=zoom===zoomLevels[0];el(prefix+'ZoomPlus').disabled=zoom===zoomLevels.at(-1);}if(viewMode==='day')cal?.updateSize();previewCal?.updateSize();}
+let fitFrame=0;
+function fitDay(){
+ for(const [id,instance] of [['calendar',cal],['previewCalendar',previewCal]]){
+  const target=el(id);if(!instance||!target.getClientRects().length||!target.querySelector('.fc-timeGridDay-view'))continue;
+  if(id==='calendar'&&viewMode!=='day')continue;
+  const viewport=window.visualViewport?.height||window.innerHeight;
+  const nav=el('mainNav'),navRect=nav.getBoundingClientRect();
+  const bottom=id==='previewCalendar'?Math.min(viewport-12,el('dayPreview').getBoundingClientRect().top+viewport*.88-20):(getComputedStyle(nav).position==='fixed'?Math.min(viewport,navRect.top):viewport)-12;
+  const slots=target.querySelector('.fc-timegrid-slots');if(!slots)continue;
+  const overhead=Math.max(0,slots.getBoundingClientRect().top-target.getBoundingClientRect().top)+4;
+  const available=bottom-target.getBoundingClientRect().top-overhead;
+  target.style.setProperty('--day-slot-height',Math.max(2,Math.floor(available/48))+'px');instance.updateSize();
+ }
+}
+function scheduleFit(){cancelAnimationFrame(fitFrame);if(zoom===40)fitFrame=requestAnimationFrame(fitDay);}
+function applyZoom(){for(const [prefix,id] of [['day','calendar'],['preview','previewCalendar']]){const target=el(id);target.style.setProperty('--day-slot-height',(zoom===40?5:zoom===60?12:Math.round(29*zoom/100))+'px');target.classList.toggle('compact-day',zoom<80);target.classList.toggle('fit-day',zoom===40);el(prefix+'ZoomReset').textContent=zoom+'%';el(prefix+'ZoomMinus').disabled=zoom===zoomLevels[0];el(prefix+'ZoomPlus').disabled=zoom===zoomLevels.at(-1);}if(viewMode==='day')cal?.updateSize();previewCal?.updateSize();if(zoom===40&&viewMode==='day'&&!previewCal)el('dayZoom').scrollIntoView({block:'start',behavior:'instant'});scheduleFit();}
+window.addEventListener('resize',scheduleFit);window.visualViewport?.addEventListener('resize',scheduleFit);
 function setZoom(value){zoom=value;try{localStorage.setItem('nexus-day-zoom',String(zoom));}catch(_){}applyZoom();}
 for(const prefix of ['day','preview']){el(prefix+'ZoomMinus').onclick=()=>setZoom(zoomLevels[Math.max(0,zoomLevels.indexOf(zoom)-1)]);el(prefix+'ZoomPlus').onclick=()=>setZoom(zoomLevels[Math.min(zoomLevels.length-1,zoomLevels.indexOf(zoom)+1)]);el(prefix+'ZoomReset').onclick=()=>setZoom(100);}
 function closePreview(){previewCal?.destroy();previewCal=null;if(el('dayPreview').open)el('dayPreview').close();}
