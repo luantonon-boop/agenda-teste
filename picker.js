@@ -26,5 +26,6 @@ new MutationObserver(schedule).observe(document.body,{subtree:true,childList:tru
 for(const event of ['input','change','reset','click'])document.addEventListener(event,schedule,true);
 // A label tap must not forward activation to the hidden native input.
 document.addEventListener('click',e=>{const label=e.target.closest?.('label');const input=label?.control;if(eligible(input)&&!e.target.closest('button')){e.preventDefault();enhance(input);if(!input.disabled&&!input.readOnly)open(input)}},true);
+window.NexusPicker={openDate(input,trigger){open(input);if(dlg.open)dlg.addEventListener("close",()=>trigger?.focus({preventScroll:true}),{once:true});},close(){if(dlg.open)dlg.close();}};
 scan();
 })();
