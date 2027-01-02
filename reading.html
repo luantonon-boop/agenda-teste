@@ -1,1 +1,684 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diário de Leitura</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1e2330;--muted:#6b7280;--line:#e6e8ef;--accent:#4f46e5;--accent-2:#eef2ff;--danger:#dc2626;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{font-weight:800;font-size:18px;padding:4px 12px 22px;color:var(--accent)}
+.nav{flex:1}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;border-radius:10px;cursor:pointer;color:var(--muted);font-weight:500;text-align:left;margin-bottom:4px}
+.nav-btn:hover{background:var(--bg);color:var(--text)}
+.nav-btn.active{background:var(--accent-2);color:var(--accent);font-weight:600}
+.side-foot{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+main{padding:28px 32px 60px;width:100%;max-width:1200px}
+h1{font-size:26px;font-weight:700}
+h2{font-size:16px;font-weight:650}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.page-head .sub{margin:4px 0 0}
+.sub,.muted{color:var(--muted)}
+.small{font-size:13px}
+.hint{font-size:13px;color:var(--muted)}
+.section{margin:28px 0 12px;font-size:17px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.two{grid-template-columns:1.2fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.stat-label{font-size:13px;color:var(--muted)}
+.stat-value{font-size:28px;font-weight:700;margin:4px 0 2px}
+.stat-value small{font-size:13px;color:var(--muted);font-weight:500}
+.stat-hint{font-size:12px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;font-size:14px;background:var(--card);transition:.15s;white-space:nowrap}
+.btn:hover{filter:brightness(.96)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger-ghost{color:var(--danger)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.full{width:100%}
+.icon-btn{border:0;background:none;cursor:pointer;font-size:18px;color:var(--muted);padding:4px 8px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+input[type=color]{padding:3px;height:42px;width:90px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
+label input,label select,label textarea{margin-top:6px;font-weight:400;color:var(--text)}
+.check{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--text);margin:12px 0 0;font-size:14px}
+.check input{width:auto;margin:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quick{display:flex;gap:8px}
+.quick input{flex:1}
+.bar{height:10px;background:#eceef4;border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar>div{height:100%;background:linear-gradient(90deg,#6366f1,#22c55e);border-radius:99px;transition:width .4s}
+.bar.lg{height:14px}
+.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px}
+.badge.wishlist{background:#fef3c7;color:#92400e}
+.badge.reading{background:#dbeafe;color:#1e40af}
+.badge.paused{background:#e5e7eb;color:#374151}
+.badge.done{background:#d1fae5;color:#065f46}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:99px;background:#f3f4f6;color:#374151;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,#9ca3af)}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.book{display:flex;flex-direction:column;gap:6px}
+.book-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.book-title{font-weight:650;font-size:16px;line-height:1.3}
+.book-title.sm{font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.row-between{display:flex;justify-content:space-between}
+.row-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row-item:last-child{border-bottom:0}
+.progress-big{display:flex;align-items:baseline;gap:12px;margin-top:10px}
+.progress-big span{font-size:42px;font-weight:750;color:var(--accent);line-height:1}
+.progress-big small{color:var(--muted)}
+.ctrl{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.ctrl-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;justify-content:center}
+.page-input{display:flex;gap:8px;align-items:flex-end}
+.page-input label{margin:0;width:160px}
+.range{width:100%;margin:16px 0 4px;accent-color:var(--accent)}
+.notes{white-space:pre-wrap;background:#fafafa;border:1px dashed var(--line);border-radius:10px;padding:12px;color:#374151;margin-top:14px;font-size:14px}
+.bars{display:flex;gap:8px;align-items:stretch;height:170px;padding-top:6px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar-val{font-size:12px;color:var(--muted);height:16px}
+.bar-track{position:relative;flex:1;width:100%;background:#f3f4f8;border-radius:8px;overflow:hidden}
+.bar-fill{position:absolute;bottom:0;left:0;right:0;background:var(--accent);border-radius:8px;transition:height .4s}
+.bar-lbl{font-size:12px;color:var(--muted)}
+.cal-card{padding:16px}
+.cal-week,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-week div{text-align:center;font-size:12px;color:var(--muted);font-weight:600;padding:6px 0}
+.day{position:relative;min-height:84px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:.15s}
+.day:hover{border-color:var(--accent)}
+.day.empty{border:0;background:none;cursor:default}
+.day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.dnum{font-size:13px;font-weight:600}
+.dpages{font-size:13px;font-weight:700;color:var(--accent)}
+.l1{background:#eef2ff}
+.l2{background:#c7d2fe}
+.l3{background:#6366f1;color:#fff}
+.l4{background:#312e81;color:#fff}
+.l3 .dpages,.l4 .dpages{color:#fff}
+.legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:var(--muted);margin-top:12px}
+.legend-box{width:16px;height:16px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+.months{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.month-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;text-align:left}
+.month-card span{font-size:13px;color:var(--muted);text-transform:capitalize}
+.month-card strong{font-size:18px}
+.month-card small{color:var(--muted)}
+.month-card.active{border-color:var(--accent);background:var(--accent-2)}
+.cats{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.cat{display:flex;align-items:center;gap:12px}
+.cat-dot{width:16px;height:16px;border-radius:50%;flex:none}
+.cat-info{flex:1}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filters select{width:auto;min-width:190px}
+.empty{text-align:center;padding:36px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-ico{font-size:36px}
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal{background:#fff;border-radius:16px;width:min(520px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:17px}
+.modal-body{padding:20px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,120px);background:#1e2330;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;transition:transform .3s;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw}
+.toast.show{transform:translate(-50%,0)}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .app{grid-template-columns:1fr}
+  aside{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;gap:8px;padding:8px 10px;z-index:5;overflow-x:auto}
+  .brand{display:none}
+  .nav{display:flex;gap:4px}
+  .nav-btn{width:auto;white-space:nowrap;margin:0;padding:8px 10px;font-size:13px}
+  .side-foot{display:flex;border:0;padding:0;flex:none}
+  main{padding:20px 16px 60px}
+  .row2{grid-template-columns:1fr}
+  .day{min-height:60px;padding:5px}
+  .dpages{font-size:11px}
+  .cal-week,.cal{gap:4px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">📖 Diário de Leitura</div>
+    <nav class="nav">
+      <button class="nav-btn" data-act="nav" data-view="dashboard">🏠 Dashboard</button>
+      <button class="nav-btn" data-act="nav" data-view="current">📖 Livro atual</button>
+      <button class="nav-btn" data-act="nav" data-view="wishlist">⭐ Lista de desejos</button>
+      <button class="nav-btn" data-act="nav" data-view="library">📚 Biblioteca</button>
+      <button class="nav-btn" data-act="nav" data-view="calendar">📅 Calendário</button>
+      <button class="nav-btn" data-act="nav" data-view="categories">🏷️ Categorias</button>
+    </nav>
+    <div class="side-foot">
+      <button class="btn sm full" data-act="export">⬇ Exportar backup</button>
+      <button class="btn sm full" data-act="import">⬆ Importar backup</button>
+      <input type="file" id="import-file" accept="application/json" hidden>
+    </div>
+  </aside>
+  <main id="view"></main>
+</div>
+<div id="modal-root"></div>
+<div id="toast" class="toast"></div>
 
+<script>
+const KEY='nexus-reading-v1:'+ (location.hash.slice(1)||'standalone');
+const STATUS_LABEL={wishlist:'Lista de desejos',reading:'Lendo agora',paused:'Pausado',done:'Concluído'};
+const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const WEEKDAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const PALETTE=['#6366f1','#10b981','#f59e0b','#ef4444','#06b6d4','#8b5cf6','#ec4899','#84cc16'];
+
+let state=loadState();
+let view='dashboard';
+let calCursor=firstOfMonth(new Date());
+let libFilter={cat:'all',status:'all'};
+
+/* ---------- utilidades ---------- */
+const pad=n=>String(n).padStart(2,'0');
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function dkey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parseKey(k){const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)}
+function firstOfMonth(d){return new Date(d.getFullYear(),d.getMonth(),1)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clamp(n,a,b){return Math.min(b,Math.max(a,n))}
+function pct(b){if(b.status==='done')return 100;if(!b.pages)return 0;return Math.round(b.currentPage/b.pages*100)}
+const bookById=id=>state.books.find(b=>b.id===id);
+const catById=id=>state.categories.find(c=>c.id===id);
+const currentBook=()=>state.books.find(b=>b.status==='reading');
+const logPages=k=>state.logs[k]||0;
+function fmtDay(k){return parseKey(k).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}
+function level(v){if(!v)return'';if(v<10)return'l1';if(v<25)return'l2';if(v<50)return'l3';return'l4'}
+
+function lastDays(n){
+  const out=[];const base=new Date();base.setHours(12,0,0,0);
+  for(let i=n-1;i>=0;i--){const d=new Date(base);d.setDate(base.getDate()-i);const k=dkey(d);out.push({k,label:WEEKDAYS[d.getDay()],v:logPages(k)})}
+  return out;
+}
+function avgPerDay(n){let s=0;lastDays(n).forEach(d=>s+=d.v);return Math.round(s/n)}
+function monthTotal(y,m){
+  const prefix=`${y}-${pad(m+1)}-`;let t=0,days=0,best=0,bestDay=null;
+  for(const k in state.logs){
+    if(k.startsWith(prefix)&&state.logs[k]>0){
+      t+=state.logs[k];days++;
+      if(state.logs[k]>best){best=state.logs[k];bestDay=k}
+    }
+  }
+  return {t,days,best,bestDay};
+}
+
+/* ---------- persistência ---------- */
+function seedState(){
+  const now=new Date();
+  const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return dkey(d)};
+  const c1=uid(),c2=uid(),c3=uid();
+  const logs={};
+  for(let i=0;i<14;i++){if(i%5===3)continue;logs[ago(i)]=12+((i*7)%28)}
+  return {
+    categories:[
+      {id:c1,name:'Ficção',color:PALETTE[0]},
+      {id:c2,name:'Não-ficção',color:PALETTE[1]},
+      {id:c3,name:'Negócios',color:PALETTE[2]}
+    ],
+    books:[
+      {id:uid(),title:'Dom Casmurro',author:'Machado de Assis',pages:256,categoryId:c1,status:'reading',currentPage:96,notes:'Exemplo: anote aqui impressões, citações ou onde parou.',createdAt:Date.now()-5000,startedAt:ago(12),finishedAt:null},
+      {id:uid(),title:'Hábitos Atômicos',author:'James Clear',pages:320,categoryId:c2,status:'wishlist',currentPage:0,notes:'',createdAt:Date.now()-4000,startedAt:null,finishedAt:null},
+      {id:uid(),title:'Pai Rico, Pai Pobre',author:'Robert Kiyosaki',pages:336,categoryId:c3,status:'wishlist',currentPage:0,notes:'',createdAt:Date.now()-3000,startedAt:null,finishedAt:null},
+      {id:uid(),title:'Sapiens',author:'Yuval Noah Harari',pages:464,categoryId:c2,status:'paused',currentPage:120,notes:'',createdAt:Date.now()-2000,startedAt:ago(30),finishedAt:null},
+      {id:uid(),title:'O Hobbit',author:'J. R. R. Tolkien',pages:310,categoryId:c1,status:'done',currentPage:310,notes:'',createdAt:Date.now()-1000,startedAt:ago(20),finishedAt:ago(1)}
+    ],
+    logs
+  };
+}
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&Array.isArray(s.books)&&Array.isArray(s.categories)&&s.logs&&typeof s.logs==='object')return s;
+  }catch(e){}
+  return seedState();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast('Não foi possível salvar no navegador')}}
+
+/* ---------- ações de livros ---------- */
+function applyPage(b,n){
+  b.currentPage=clamp(Math.round(n),0,b.pages);
+  if(b.currentPage>=b.pages){
+    if(b.status!=='done'){b.status='done';b.finishedAt=dkey(new Date())}
+  }else if(b.status==='done'){
+    b.status='reading';b.finishedAt=null;
+  }
+}
+function setPage(id,v){
+  const b=bookById(id);if(!b)return;
+  const wasDone=b.status==='done';
+  applyPage(b,+v||0);
+  save();render();
+  if(b.status==='done'&&!wasDone)toast('🎉 Parabéns! Livro concluído');
+}
+function startReading(id){
+  const b=bookById(id);if(!b)return;
+  state.books.forEach(o=>{if(o.status==='reading')o.status='paused'});
+  if(b.status==='done'||b.currentPage>=b.pages)b.currentPage=0;
+  b.status='reading';b.finishedAt=null;
+  if(!b.startedAt)b.startedAt=dkey(new Date());
+  view='current';save();render();toast(`Lendo agora: ${b.title}`);
+}
+function deleteBook(id){
+  const b=bookById(id);if(!b)return;
+  if(!confirm(`Excluir "${b.title}"?`))return;
+  state.books=state.books.filter(x=>x.id!==id);save();render();toast('Livro excluído');
+}
+function saveBook(id,fd){
+  const title=fd.get('title').trim();
+  if(!title)return toast('Informe o título');
+  const pages=Math.max(1,Math.round(+fd.get('pages')||1));
+  const status=fd.get('status');
+  let cur=clamp(Math.round(+fd.get('currentPage')||0),0,pages);
+  if(status==='wishlist')cur=0;
+  if(status==='done')cur=pages;
+  const isNew=!id;
+  const b=isNew?{id:uid(),createdAt:Date.now(),startedAt:null,finishedAt:null}:bookById(id);
+  if(isNew)state.books.push(b);
+  Object.assign(b,{title,author:fd.get('author').trim(),pages,categoryId:fd.get('category')||'',status,currentPage:cur,notes:fd.get('notes').trim()});
+  if(status==='reading'){
+    state.books.forEach(o=>{if(o!==b&&o.status==='reading')o.status='paused'});
+    if(!b.startedAt)b.startedAt=dkey(new Date());
+  }
+  if(status==='done'){if(!b.finishedAt)b.finishedAt=dkey(new Date())}
+  else b.finishedAt=null;
+  closeModal();save();render();toast('Livro salvo');
+}
+
+/* ---------- registro diário ---------- */
+function setLog(k,v){
+  const n=Math.max(0,Math.round(+v||0));
+  if(n>0)state.logs[k]=n;else delete state.logs[k];
+  save();render();
+}
+function addToday(){
+  const inp=document.getElementById('quick-pages');
+  const n=Math.round(+inp.value);
+  if(!(n>0))return toast('Digite um número de páginas');
+  const k=dkey(new Date());
+  state.logs[k]=logPages(k)+n;
+  const sync=document.getElementById('quick-sync');
+  const cur=currentBook();
+  let extra='';
+  if(sync&&sync.checked&&cur){
+    const before=cur.status;
+    applyPage(cur,cur.currentPage+n);
+    if(cur.status==='done'&&before!=='done')extra=' · livro concluído!';
+  }
+  save();render();toast(`+${n} página(s) registradas hoje${extra}`);
+}
+
+/* ---------- categorias ---------- */
+function deleteCategory(id){
+  const c=catById(id);if(!c)return;
+  if(!confirm(`Excluir a categoria "${c.name}"? Os livros dela ficarão sem categoria.`))return;
+  state.categories=state.categories.filter(x=>x.id!==id);
+  state.books.forEach(b=>{if(b.categoryId===id)b.categoryId=''});
+  if(libFilter.cat===id)libFilter.cat='all';
+  save();render();toast('Categoria excluída');
+}
+
+/* ---------- modal ---------- */
+function openModal(title,body,onSubmit){
+  document.getElementById('modal-root').innerHTML=`
+    <div class="overlay" data-act="bg-close">
+      <form class="modal" id="modal-form" novalidate>
+        <div class="modal-head"><h3>${esc(title)}</h3><button type="button" class="icon-btn" data-act="close-modal" aria-label="Fechar">✕</button></div>
+        <div class="modal-body">${body}</div>
+        <div class="modal-foot">
+          <button type="button" class="btn" data-act="close-modal">Cancelar</button>
+          <button type="submit" class="btn primary">Salvar</button>
+        </div>
+      </form>
+    </div>`;
+  const form=document.getElementById('modal-form');
+  form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity())return;onSubmit(new FormData(form))});
+  setTimeout(()=>{const f=form.querySelector('input,select,textarea');if(f)f.focus()},30);
+}
+function closeModal(){document.getElementById('modal-root').innerHTML=''}
+
+function openBookForm(id,defStatus='wishlist'){
+  const b=id?bookById(id):null;
+  const v=b||{title:'',author:'',pages:'',categoryId:'',status:defStatus,currentPage:0,notes:''};
+  const catOpts=`<option value="">Sem categoria</option>`+state.categories.map(c=>`<option value="${c.id}" ${c.id===v.categoryId?'selected':''}>${esc(c.name)}</option>`).join('');
+  const statOpts=Object.entries(STATUS_LABEL).map(([k,l])=>`<option value="${k}" ${k===v.status?'selected':''}>${l}</option>`).join('');
+  openModal(b?'Editar livro':'Novo livro',`
+    <label>Título<input name="title" required value="${esc(v.title)}"></label>
+    <div class="row2">
+      <label>Autor<input name="author" value="${esc(v.author)}"></label>
+      <label>Total de páginas<input name="pages" type="number" min="1" required value="${v.pages}"></label>
+    </div>
+    <div class="row2">
+      <label>Categoria<select name="category">${catOpts}</select></label>
+      <label>Status<select name="status">${statOpts}</select></label>
+    </div>
+    <label>Página atual (para livros em leitura)<input name="currentPage" type="number" min="0" value="${v.currentPage}"></label>
+    <label>Anotações<textarea name="notes" rows="3">${esc(v.notes)}</textarea></label>
+  `,fd=>saveBook(id,fd));
+}
+function openCatForm(id){
+  const c=id?catById(id):null;
+  const color=c?c.color:PALETTE[state.categories.length%PALETTE.length];
+  openModal(c?'Editar categoria':'Nova categoria',`
+    <label>Nome<input name="name" required value="${esc(c?c.name:'')}"></label>
+    <label>Cor<input name="color" type="color" value="${color}"></label>
+  `,fd=>{
+    const name=fd.get('name').trim();
+    if(!name)return toast('Informe um nome');
+    if(c){c.name=name;c.color=fd.get('color')}
+    else state.categories.push({id:uid(),name,color:fd.get('color')});
+    closeModal();save();render();toast('Categoria salva');
+  });
+}
+function openDayForm(k){
+  const d=parseKey(k);
+  openModal(`${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`,`
+    <label>Páginas lidas neste dia<input name="pages" type="number" min="0" value="${logPages(k)}"></label>
+    <p class="hint">Use 0 para remover o registro deste dia.</p>
+  `,fd=>{closeModal();setLog(k,fd.get('pages'));toast('Registro salvo')});
+}
+
+/* ---------- backup ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`diario-leitura-${dkey(new Date())}.json`;a.click();
+}
+function importData(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const s=JSON.parse(r.result);
+      if(!Array.isArray(s.books)||!Array.isArray(s.categories)||!s.logs||typeof s.logs!=='object')throw new Error('inválido');
+      if(!confirm('Substituir os dados atuais pelo backup?'))return;
+      state=s;save();render();toast('Backup importado');
+    }catch(e){toast('Arquivo inválido')}
+  };
+  r.readAsText(file);
+}
+
+/* ---------- componentes ---------- */
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);
+}
+function header(title,sub,actions=''){
+  return `<div class="page-head"><div><h1>${title}</h1><p class="sub">${sub}</p></div><div class="head-actions">${actions}</div></div>`;
+}
+function statCard(label,value,unit='',hint=''){
+  return `<div class="card"><div class="stat-label">${label}</div><div class="stat-value">${value}${unit?` <small>${unit}</small>`:''}</div>${hint?`<div class="stat-hint">${esc(hint)}</div>`:''}</div>`;
+}
+function emptyState(title,text,btn=''){
+  return `<div class="empty"><div class="empty-ico">📖</div><strong>${title}</strong><p class="muted">${text}</p>${btn}</div>`;
+}
+function catChip(b){
+  const c=catById(b.categoryId);
+  if(!c)return `<span class="chip">Sem categoria</span>`;
+  return `<span class="chip" style="--c:${c.color}"><i></i>${esc(c.name)}</span>`;
+}
+function bookHeader(b){
+  return `<div class="book-top"><span class="badge ${b.status}">${STATUS_LABEL[b.status]}</span>${catChip(b)}</div>
+    <div class="book-title" style="margin-top:10px;font-size:20px">${esc(b.title)}</div>
+    <div class="muted small">${esc(b.author||'Autor não informado')}</div>`;
+}
+function pagesLeftText(b){
+  const left=b.pages-b.currentPage;
+  if(left<=0)return 'Livro concluído 🎉';
+  const avg=avgPerDay(30);
+  return `Faltam ${left} páginas`+(avg?` · ≈ ${Math.ceil(left/avg)} dias no ritmo atual (média de ${avg} pág./dia nos últimos 30 dias)`:'');
+}
+function bookCard(b){
+  const p=pct(b);
+  let acts='';
+  if(b.status==='wishlist')acts+=`<button class="btn primary sm" data-act="start" data-id="${b.id}">Começar a ler</button>`;
+  if(b.status==='reading')acts+=`<button class="btn primary sm" data-act="nav" data-view="current">Atualizar página</button>`;
+  if(b.status==='paused')acts+=`<button class="btn primary sm" data-act="start" data-id="${b.id}">Retomar</button>`;
+  acts+=`<button class="btn sm" data-act="edit-book" data-id="${b.id}">Editar</button><button class="btn sm danger-ghost" data-act="del-book" data-id="${b.id}">Excluir</button>`;
+  return `<div class="card book">
+    <div class="book-top"><span class="badge ${b.status}">${STATUS_LABEL[b.status]}</span>${catChip(b)}</div>
+    <div class="book-title">${esc(b.title)}</div>
+    <div class="muted small">${esc(b.author||'Autor não informado')} · ${b.pages} páginas</div>
+    ${b.status!=='wishlist'?`<div class="bar"><div style="width:${p}%"></div></div><div class="small row-between"><span>${b.currentPage} / ${b.pages}</span><strong>${p}%</strong></div>`:''}
+    <div class="actions">${acts}</div>
+  </div>`;
+}
+function rowList(arr,emptyText){
+  if(!arr.length)return `<p class="muted small">${emptyText}</p>`;
+  return arr.map(b=>`<div class="row-item"><div><div class="book-title sm">${esc(b.title)}</div><div class="muted small">${esc(b.author||'—')}</div></div>${catChip(b)}</div>`).join('');
+}
+
+/* ---------- telas ---------- */
+function vDashboard(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  const mt=monthTotal(y,m);
+  const todayP=logPages(dkey(now));
+  const avg=avgPerDay(30);
+  const doneYear=state.books.filter(b=>b.status==='done'&&b.finishedAt&&b.finishedAt.startsWith(String(y))).length;
+  const wish=state.books.filter(b=>b.status==='wishlist');
+  const cur=currentBook();
+  const last7=lastDays(7);const max7=Math.max(1,...last7.map(d=>d.v));
+  const recentDone=state.books.filter(b=>b.status==='done').sort((a,b)=>(b.finishedAt||'').localeCompare(a.finishedAt||'')).slice(0,4);
+  const fullDate=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  return header('Olá, leitor! 📚',esc(fullDate))+`
+  <div class="grid stats">
+    ${statCard('Páginas hoje',todayP,'pág.',todayP?'Ótimo ritmo!':'Ainda não registrado')}
+    ${statCard('Páginas no mês',mt.t,'pág.',`${mt.days} dia(s) com leitura`)}
+    ${statCard('Média diária (30 dias)',avg,'pág./dia','')}
+    ${statCard('Concluídos em '+y,doneYear,'livros','')}
+    ${statCard('Progresso atual',cur?pct(cur)+'%':'—','',cur?cur.title:'Nenhum livro em leitura')}
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card">
+      <div class="card-head"><h2>Lendo agora</h2>${cur?`<button class="btn sm" data-act="nav" data-view="current">Atualizar página</button>`:''}</div>
+      ${cur?`${bookHeader(cur)}
+        <div class="progress-big"><span>${pct(cur)}%</span><small>${cur.currentPage} de ${cur.pages} páginas</small></div>
+        <div class="bar lg"><div style="width:${pct(cur)}%"></div></div>
+        <div class="small muted">${pagesLeftText(cur)}</div>`
+        :emptyState('Nenhum livro em leitura','Escolha um livro da lista de desejos para começar.','<button class="btn primary" data-act="nav" data-view="wishlist">Ver lista de desejos</button>')}
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:12px">Registrar leitura de hoje</h2>
+      <form class="quick">
+        <input id="quick-pages" type="number" min="1" placeholder="Quantas páginas?" required>
+        <button class="btn primary" type="submit">Adicionar</button>
+      </form>
+      ${cur?`<label class="check"><input type="checkbox" id="quick-sync" checked> Avançar também o livro atual</label>`:''}
+      <h2 style="margin:22px 0 10px">Últimos 7 dias</h2>
+      <div class="bars">${last7.map(d=>`<div class="bar-col"><div class="bar-val">${d.v||''}</div><div class="bar-track"><div class="bar-fill" style="height:${d.v?Math.max(4,d.v/max7*100):0}%"></div></div><div class="bar-lbl">${d.label}</div></div>`).join('')}</div>
+    </div>
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card">
+      <div class="card-head"><h2>Próximos da lista de desejos</h2><button class="btn sm" data-act="nav" data-view="wishlist">Ver todos</button></div>
+      ${rowList(wish.slice(0,4),'Sua lista está vazia.')}
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:12px">Concluídos recentemente</h2>
+      ${rowList(recentDone,'Nenhum livro concluído ainda.')}
+    </div>
+  </div>`;
+}
+
+function vCurrent(){
+  const cur=currentBook();
+  const paused=state.books.filter(b=>b.status==='paused');
+  let main;
+  if(!cur){
+    main=`<div class="card">${emptyState('Nenhum livro em leitura','Escolha um livro da lista de desejos ou retome um pausado.','<button class="btn primary" data-act="nav" data-view="wishlist">Ir para a lista de desejos</button>')}</div>`;
+  }else{
+    const p=pct(cur);
+    main=`<div class="card">
+      ${bookHeader(cur)}
+      <div class="progress-big"><span>${p}%</span><small>${cur.currentPage} de ${cur.pages} páginas</small></div>
+      <div class="bar lg"><div style="width:${p}%"></div></div>
+      <div class="small muted">${pagesLeftText(cur)}</div>
+      <div class="ctrl">
+        <div class="ctrl-row">
+          <button class="btn" data-act="page-delta" data-id="${cur.id}" data-d="-10">−10</button>
+          <button class="btn" data-act="page-delta" data-id="${cur.id}" data-d="-1">−1</button>
+          <form class="page-input" data-id="${cur.id}">
+            <label>Página atual<input name="p" type="number" min="0" max="${cur.pages}" value="${cur.currentPage}"></label>
+            <button class="btn primary" type="submit">Atualizar</button>
+          </form>
+          <button class="btn" data-act="page-delta" data-id="${cur.id}" data-d="1">+1</button>
+          <button class="btn" data-act="page-delta" data-id="${cur.id}" data-d="10">+10</button>
+        </div>
+        <input class="range" data-id="${cur.id}" type="range" min="0" max="${cur.pages}" value="${cur.currentPage}" aria-label="Página atual">
+      </div>
+      ${cur.notes?`<div class="notes">${esc(cur.notes)}</div>`:''}
+      <div class="actions" style="margin-top:18px">
+        <button class="btn primary" data-act="finish" data-id="${cur.id}">✔ Marcar como concluído</button>
+        <button class="btn" data-act="pause" data-id="${cur.id}">Pausar</button>
+        <button class="btn" data-act="edit-book" data-id="${cur.id}">Editar livro</button>
+      </div>
+    </div>`;
+  }
+  const pausedHtml=paused.length?`<h2 class="section">Pausados</h2><div class="books">${paused.map(bookCard).join('')}</div>`:'';
+  return header('Livro atual','Atualize sua página quando quiser.')+main+pausedHtml;
+}
+
+function vWishlist(){
+  const list=state.books.filter(b=>b.status==='wishlist').sort((a,b)=>b.createdAt-a.createdAt);
+  return header('Lista de desejos','Livros que você quer ler no futuro.',`<button class="btn primary" data-act="new-book" data-status="wishlist">+ Novo livro</button>`)
+    +(list.length?`<div class="books">${list.map(bookCard).join('')}</div>`
+      :emptyState('Sua lista de desejos está vazia','Adicione livros que você quer ler.','<button class="btn primary" data-act="new-book" data-status="wishlist">+ Adicionar livro</button>'));
+}
+
+function vLibrary(){
+  const catOpts=`<option value="all">Todas as categorias</option><option value="none">Sem categoria</option>`
+    +state.categories.map(c=>`<option value="${c.id}" ${libFilter.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  const stOpts=[['all','Todos os status'],...Object.entries(STATUS_LABEL)]
+    .map(([k,l])=>`<option value="${k}" ${libFilter.status===k?'selected':''}>${l}</option>`).join('');
+  let list=state.books.slice().sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+  if(libFilter.cat==='none')list=list.filter(b=>!b.categoryId);
+  else if(libFilter.cat!=='all')list=list.filter(b=>b.categoryId===libFilter.cat);
+  if(libFilter.status!=='all')list=list.filter(b=>b.status===libFilter.status);
+  return header('Biblioteca',`${state.books.length} livro(s) cadastrado(s).`,`<button class="btn primary" data-act="new-book" data-status="wishlist">+ Novo livro</button>`)
+    +`<div class="filters">
+        <select data-filter="cat" aria-label="Filtrar por categoria">${catOpts}</select>
+        <select data-filter="status" aria-label="Filtrar por status">${stOpts}</select>
+      </div>`
+    +(list.length?`<div class="books">${list.map(bookCard).join('')}</div>`:emptyState('Nenhum livro encontrado','Ajuste os filtros ou adicione um novo livro.'));
+}
+
+function vCalendar(){
+  const y=calCursor.getFullYear(),m=calCursor.getMonth();
+  const tot=monthTotal(y,m);
+  const firstWeekday=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const todayK=dkey(new Date());
+  let cells='';
+  for(let i=0;i<firstWeekday;i++)cells+=`<div class="day empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const k=`${y}-${pad(m+1)}-${pad(d)}`;const v=logPages(k);
+    cells+=`<button class="day ${level(v)}${k===todayK?' today':''}" data-act="day-edit" data-day="${k}">
+      <span class="dnum">${d}</span>${v?`<span class="dpages">${v} p.</span>`:''}</button>`;
+  }
+  const avgDay=tot.days?Math.round(tot.t/tot.days):0;
+  const nav=`<div class="head-actions">
+    <button class="btn" data-act="cal-prev">‹ Anterior</button>
+    <button class="btn" data-act="cal-today">Hoje</button>
+    <button class="btn" data-act="cal-next">Próximo ›</button></div>`;
+  const yearCards=MONTHS.map((n,i)=>{const t=monthTotal(y,i).t;return `<button class="month-card ${i===m?'active':''}" data-act="cal-go" data-m="${i}"><span>${n.slice(0,3)}</span><strong>${t}</strong><small>páginas</small></button>`}).join('');
+  return header(`${MONTHS[m]} de ${y}`,'Clique em um dia para registrar ou corrigir as páginas lidas.',nav)
+    +`<div class="grid stats">
+      ${statCard('Total no mês',tot.t,'pág.','')}
+      ${statCard('Dias lidos',tot.days,'',`de ${days} dias no mês`)}
+      ${statCard('Média por dia lido',avgDay,'pág.','')}
+      ${statCard('Melhor dia',tot.best,'',tot.bestDay?fmtDay(tot.bestDay):'Nenhum registro')}
+    </div>`
+    +`<div class="card cal-card" style="margin-top:16px">
+      <div class="cal-week">${WEEKDAYS.map(w=>`<div>${w}</div>`).join('')}</div>
+      <div class="cal">${cells}</div>
+      <div class="legend">Menos
+        <span class="legend-box"></span><span class="legend-box l1"></span><span class="legend-box l2"></span><span class="legend-box l3"></span><span class="legend-box l4"></span>
+        Mais</div>
+    </div>`
+    +`<h2 class="section">Resumo de ${y}</h2><div class="grid months">${yearCards}</div>`;
+}
+
+function vCategories(){
+  const cards=state.categories.map(c=>{
+    const n=state.books.filter(b=>b.categoryId===c.id).length;
+    return `<div class="card cat">
+      <div class="cat-dot" style="background:${c.color}"></div>
+      <div class="cat-info"><strong>${esc(c.name)}</strong><div class="muted small">${n} livro(s)</div></div>
+      <div class="actions" style="margin:0">
+        <button class="btn sm" data-act="edit-cat" data-id="${c.id}">Editar</button>
+        <button class="btn sm danger-ghost" data-act="del-cat" data-id="${c.id}">Excluir</button>
+      </div></div>`;
+  }).join('');
+  return header('Categorias','Organize seus livros por tema, gênero ou objetivo.',`<button class="btn primary" data-act="new-cat">+ Nova categoria</button>`)
+    +(cards?`<div class="grid cats">${cards}</div>`
+      :emptyState('Nenhuma categoria','Crie categorias para agrupar seus livros.','<button class="btn primary" data-act="new-cat">+ Criar categoria</button>'))
+    +`<p class="hint" style="margin-top:14px">Ao excluir uma categoria, os livros dela ficam sem categoria (não são apagados).</p>`;
+}
+
+/* ---------- render e eventos ---------- */
+function render(){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  const fns={dashboard:vDashboard,current:vCurrent,wishlist:vWishlist,library:vLibrary,calendar:vCalendar,categories:vCategories};
+  document.getElementById('view').innerHTML=fns[view]();
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t)return;
+  const a=t.dataset.act,id=t.dataset.id;
+  if(a==='bg-close'){if(e.target===t)closeModal();return}
+  switch(a){
+    case 'nav':view=t.dataset.view;render();window.scrollTo(0,0);break;
+    case 'close-modal':closeModal();break;
+    case 'new-book':openBookForm(null,t.dataset.status||'wishlist');break;
+    case 'edit-book':openBookForm(id);break;
+    case 'del-book':deleteBook(id);break;
+    case 'start':startReading(id);break;
+    case 'pause':{const b=bookById(id);if(b){b.status='paused';save();render();toast('Livro pausado')}break}
+    case 'finish':{const b=bookById(id);if(b){applyPage(b,b.pages);save();render();toast('🎉 Livro concluído!')}break}
+    case 'page-delta':{const b=bookById(id);if(b)setPage(id,b.currentPage+(+t.dataset.d));break}
+    case 'day-edit':openDayForm(t.dataset.day);break;
+    case 'cal-prev':case 'cal-next':{
+      const d=new Date(calCursor);
+      d.setMonth(d.getMonth()+(a==='cal-next'?1:-1));
+      calCursor=firstOfMonth(d);render();break;
+    }
+    case 'cal-today':calCursor=firstOfMonth(new Date());render();break;
+    case 'cal-go':calCursor=new Date(calCursor.getFullYear(),+t.dataset.m,1);render();break;
+    case 'new-cat':openCatForm(null);break;
+    case 'edit-cat':openCatForm(id);break;
+    case 'del-cat':deleteCategory(id);break;
+    case 'export':exportData();break;
+    case 'import':document.getElementById('import-file').click();break;
+  }
+});
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* formulários e controles (sem atributos inline) */
+document.addEventListener('submit',e=>{
+  const f=e.target;
+  if(f.matches('form.quick')){e.preventDefault();addToday()}
+  else if(f.matches('form.page-input')){e.preventDefault();setPage(f.dataset.id,f.p.value)}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='import-file'){const file=t.files[0];t.value='';importData(file)}
+  else if(t.dataset.filter==='cat'){libFilter.cat=t.value;render()}
+  else if(t.dataset.filter==='status'){libFilter.status=t.value;render()}
+  else if(t.matches('input.range')){setPage(t.dataset.id,t.value)}
+});
+
+save();
+render();
+</script>
+</body>
+</html>
