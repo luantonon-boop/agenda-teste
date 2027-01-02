@@ -188,7 +188,7 @@ function pct(b){if(b.status==='done')return 100;if(!b.pages)return 0;return Math
 const bookById=id=>state.books.find(b=>b.id===id);
 const catById=id=>state.categories.find(c=>c.id===id);
 const currentBook=()=>state.books.find(b=>b.status==='reading');
-const logPages=k=>state.logs[k]||0;
+const logPages=k=>Math.max(0,Number(state.logs[k])||0);
 function fmtDay(k){return parseKey(k).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}
 function level(v){if(!v)return'';if(v<10)return'l1';if(v<25)return'l2';if(v<50)return'l3';return'l4'}
 
@@ -217,8 +217,8 @@ function records(s){const m=new Map();for(const b of s.books)m.set('book_'+b.id,
 function cache(){try{if(account)localStorage.setItem(KEY,JSON.stringify({state,pending:[...pending]}));}catch(e){status('Armazenamento local indisponível');}}
 function status(t){document.getElementById('readingSync').textContent=t;}
 function save(){const next=records(state);for(const [k,v] of next)if(JSON.stringify(v)!==JSON.stringify(previous.get(k)))pending.set(k,v);for(const k of previous.keys())if(!next.has(k))pending.set(k,null);previous=next;cache();if(!remoteReady)status('Salvo neste dispositivo · aguardando sincronização');flush();}
-async function flush(){if(!ref||busy||!pending.size)return;busy=true;status('Alterações pendentes de sincronização');try{while(pending.size){const part=[...pending].slice(0,400);const batch=parent.NexusReading.batch();for(const [k,v] of part){if(v===null)batch.delete(ref.doc(k));else batch.set(ref.doc(k),v);}await batch.commit();for(const [k,v] of part)if(pending.get(k)===v)pending.delete(k);cache();}status('Dados sincronizados');}catch(e){status('Falha ao sincronizar: '+(e.code||e.message));}finally{busy=false;}}
-function connect(){if(!account){status('Abra pela conta do Nexus');return;}try{if(unsubscribe)unsubscribe();remoteReady=false;ref=parent.NexusReading.collection(account);unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{const m=new Map();for(const d of snap.docs){const x=d.data();if(['book','category','log'].includes(x.kind))m.set(d.id,x);}if(snap.metadata.fromCache&&!m.size&&!remoteReady){status('Sem dados em cache · aguardando conexão');return;}for(const [k,v] of pending){if(v===null)m.delete(k);else m.set(k,v);}const next=empty();for(const [k,x] of m){if(x.kind==='book')next.books.push(x.value);else if(x.kind==='category')next.categories.push(x.value);else next.logs[k.slice(4)]=x.value;}next.books.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));const changed=JSON.stringify(next)!==JSON.stringify(state);state=next;previous=records(state);remoteReady=true;cache();status(pending.size||snap.metadata.hasPendingWrites?'Alterações pendentes de sincronização':snap.metadata.fromCache?'Dados locais · offline':'Dados sincronizados');if(changed)render();flush();},e=>{remoteReady=false;status('Falha de acesso: '+(e.code||e.message));});}catch(e){status('Sincronização indisponível: '+e.message);}}
+async function flush(){if(!ref||busy||!pending.size)return;busy=true;status('Alterações pendentes de sincronização');try{while(pending.size){const part=[...pending].slice(0,400);await parent.NexusReading.write(account,JSON.stringify(part));for(const [k,v] of part)if(pending.get(k)===v)pending.delete(k);cache();}status('Dados sincronizados');}catch(e){status('Falha ao sincronizar: '+([e.code,e.message].filter(Boolean).join(' · ')));}finally{busy=false;}}
+function connect(){if(!account){status('Abra pela conta do Nexus');return;}try{if(unsubscribe)unsubscribe();remoteReady=false;ref=parent.NexusReading.collection(account);unsubscribe=parent.NexusReading.listen(account,serialized=>{const snap=JSON.parse(serialized);const m=new Map();for(const d of snap.docs){const x=d.value;if(['book','category','log'].includes(x.kind))m.set(d.id,x);}if(snap.fromCache&&!m.size&&!remoteReady){status('Sem dados em cache · aguardando conexão');return;}for(const [k,v] of pending){if(v===null)m.delete(k);else m.set(k,v);}const next=empty();for(const [k,x] of m){if(x.kind==='book')next.books.push(x.value);else if(x.kind==='category')next.categories.push(x.value);else next.logs[k.slice(4)]=x.value;}next.books.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));const changed=JSON.stringify(next)!==JSON.stringify(state);state=next;previous=records(state);remoteReady=true;cache();status(pending.size||snap.hasPendingWrites?'Alterações pendentes de sincronização':snap.fromCache?'Dados locais · offline':'Dados sincronizados');if(changed)render();flush();},e=>{remoteReady=false;status('Falha de acesso: '+(e.code||e.message));});}catch(e){status('Sincronização indisponível: '+e.message);}}
 window.addEventListener('online',()=>{if(!remoteReady)connect();else flush();});
 window.addEventListener('pagehide',()=>{if(unsubscribe)unsubscribe();});
 window.addEventListener('pageshow',e=>{if(e.persisted)connect();});
@@ -293,7 +293,7 @@ function addToday(){
     applyPage(cur,cur.currentPage+n);
     if(cur.status==='done'&&before!=='done')extra=' · livro concluído!';
   }
-  save();render();toast(`+${n} página(s) registradas hoje${extra}`);
+  calCursor=firstOfMonth(new Date());save();render();toast(`+${n} página(s) registradas hoje${extra}`);
 }
 
 /* ---------- categorias ---------- */
@@ -628,7 +628,7 @@ document.addEventListener('click',e=>{
     case 'new-cat':openCatForm(null);break;
     case 'edit-cat':openCatForm(id);break;
     case 'del-cat':deleteCategory(id);break;
-    case 'retry-sync':connect();break;
+    case 'retry-sync':connect();flush();break;
   }
 });
 
