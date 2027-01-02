@@ -235,7 +235,10 @@ function applyPage(b,n){
 function setPage(id,v){
   const b=bookById(id);if(!b)return;
   const wasDone=b.status==='done';
+  const old=Number(b.currentPage)||0;
   applyPage(b,+v||0);
+  const delta=b.currentPage-old;
+  if(delta>0){const k=dkey(new Date());state.logs[k]=logPages(k)+delta;}
   save();render();
   if(b.status==='done'&&!wasDone)toast('🎉 Parabéns! Livro concluído');
 }
@@ -278,6 +281,17 @@ function setLog(k,v){
   const n=Math.max(0,Math.round(+v||0));
   if(n>0)state.logs[k]=n;else delete state.logs[k];
   save();render();
+}
+function registerReading(k,n,advance){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||dkey(parseKey(k))!==k||k>dkey(new Date())||!Number.isSafeInteger(n)||n<=0)return false;
+  state.logs[k]=logPages(k)+n;
+  const cur=currentBook();
+  if(advance&&cur){applyPage(cur,(Number(cur.currentPage)||0)+n);if(cur.status==='done')cur.finishedAt=k;}
+  calCursor=firstOfMonth(parseKey(k));save();render();return true;
+}
+function openPastReading(){
+  const today=dkey(new Date());
+  openModal('Registrar leitura em outra data',`<label>Data<input name="date" type="date" max="${today}" value="${today}" required></label><label>Páginas lidas<input name="pages" type="number" min="1" step="1" required></label>${currentBook()?'<label class="check"><input type="checkbox" name="advance"> Avançar também o livro atual</label>':''}<p class="hint">As páginas serão somadas ao registro da data escolhida. Deixe a opção desmarcada se o progresso do livro já estiver atualizado.</p>`,fd=>{if(!registerReading(String(fd.get('date')),Number(fd.get('pages')),fd.has('advance')))return toast('Informe uma data válida e páginas positivas');closeModal();toast('Leitura registrada');});
 }
 function addToday(){
   const inp=document.getElementById('quick-pages');
@@ -369,6 +383,7 @@ function openCatForm(id){
   });
 }
 function openDayForm(k){
+  if(k>dkey(new Date()))return toast('Escolha uma data até hoje');
   const d=parseKey(k);
   openModal(`${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`,`
     <label>Páginas lidas neste dia<input name="pages" type="number" min="0" value="${logPages(k)}"></label>
@@ -458,7 +473,7 @@ function vDashboard(){
         :emptyState('Nenhum livro em leitura','Escolha um livro da lista de desejos para começar.','<button class="btn primary" data-act="nav" data-view="wishlist">Ver lista de desejos</button>')}
     </div>
     <div class="card">
-      <h2 style="margin-bottom:12px">Registrar leitura de hoje</h2>
+      <div class="card-head"><h2>Registrar leitura de hoje</h2><button class="btn sm" data-act="past-reading">Outra data</button></div>
       <form class="quick">
         <input id="quick-pages" type="number" min="1" placeholder="Quantas páginas?" required>
         <button class="btn primary" type="submit">Adicionar</button>
@@ -515,7 +530,7 @@ function vCurrent(){
     </div>`;
   }
   const pausedHtml=paused.length?`<h2 class="section">Pausados</h2><div class="books">${paused.map(bookCard).join('')}</div>`:'';
-  return header('Livro atual','Atualize sua página quando quiser.')+main+pausedHtml;
+  return header('Livro atual','Avanços de página contam como leitura de hoje. Reduções corrigem apenas o progresso.')+main+pausedHtml;
 }
 
 function vWishlist(){
@@ -557,7 +572,7 @@ function vCalendar(){
   }
   const avgDay=tot.days?Math.round(tot.t/tot.days):0;
   const nav=`<div class="head-actions">
-    <button class="btn" data-act="cal-prev">‹ Anterior</button>
+    <button class="btn primary" data-act="past-reading">Registrar leitura</button><button class="btn" data-act="cal-prev">‹ Anterior</button>
     <button class="btn" data-act="cal-today">Hoje</button>
     <button class="btn" data-act="cal-next">Próximo ›</button></div>`;
   const yearCards=MONTHS.map((n,i)=>{const t=monthTotal(y,i).t;return `<button class="month-card ${i===m?'active':''}" data-act="cal-go" data-m="${i}"><span>${n.slice(0,3)}</span><strong>${t}</strong><small>páginas</small></button>`}).join('');
@@ -615,8 +630,9 @@ document.addEventListener('click',e=>{
     case 'del-book':deleteBook(id);break;
     case 'start':startReading(id);break;
     case 'pause':{const b=bookById(id);if(b){b.status='paused';save();render();toast('Livro pausado')}break}
-    case 'finish':{const b=bookById(id);if(b){applyPage(b,b.pages);save();render();toast('🎉 Livro concluído!')}break}
+    case 'finish':{const b=bookById(id);if(b){setPage(id,b.pages)}break}
     case 'page-delta':{const b=bookById(id);if(b)setPage(id,b.currentPage+(+t.dataset.d));break}
+    case 'past-reading':openPastReading();break;
     case 'day-edit':openDayForm(t.dataset.day);break;
     case 'cal-prev':case 'cal-next':{
       const d=new Date(calCursor);
