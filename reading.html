@@ -153,11 +153,7 @@ label input,label select,label textarea{margin-top:6px;font-weight:400;color:var
       <button class="nav-btn" data-act="nav" data-view="calendar">📅 Calendário</button>
       <button class="nav-btn" data-act="nav" data-view="categories">🏷️ Categorias</button>
     </nav>
-    <div class="side-foot">
-      <button class="btn sm full" data-act="export">⬇ Exportar backup</button>
-      <button class="btn sm full" data-act="import">⬆ Importar backup</button>
-      <input type="file" id="import-file" accept="application/json" hidden>
-    </div>
+    <div class="side-foot"><small id="readingSync" role="status">Conectando…</small></div>
   </aside>
   <main id="view"></main>
 </div>
@@ -171,7 +167,8 @@ const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Ago
 const WEEKDAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const PALETTE=['#6366f1','#10b981','#f59e0b','#ef4444','#06b6d4','#8b5cf6','#ec4899','#84cc16'];
 
-let state=loadState();
+let state={books:[],categories:[],logs:{}};
+let ready=false, ref, previous=new Map(), unsubscribe, initializing=false;
 let view='dashboard';
 let calCursor=firstOfMonth(new Date());
 let libFilter={cat:'all',status:'all'};
@@ -239,7 +236,43 @@ function loadState(){
   }catch(e){}
   return seedState();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast('Não foi possível salvar no navegador')}}
+function records(s){
+  const m=new Map();
+  for(const b of s.books)m.set('book_'+b.id,{kind:'book',value:b});
+  for(const c of s.categories)m.set('category_'+c.id,{kind:'category',value:c});
+  for(const [k,v] of Object.entries(s.logs))m.set('log_'+k,{kind:'log',value:v});
+  return m;
+}
+function status(msg){document.getElementById('readingSync').textContent=msg;}
+function save(){
+  if(!ready)return;
+  const next=records(state), changes=[];
+  for(const [id,v] of next)if(JSON.stringify(v)!==JSON.stringify(previous.get(id)))changes.push([id,v]);
+  for(const id of previous.keys())if(!next.has(id))changes.push([id,null]);
+  previous=new Map([...next].map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]));
+  for(let i=0;i<changes.length;i+=400){const batch=parent.NexusReading.batch();for(const [id,v] of changes.slice(i,i+400)){if(v===null)batch.delete(ref.doc(id));else batch.set(ref.doc(id),v);}batch.commit().catch(e=>{status('Erro ao salvar: '+e.code);toast('Não foi possível sincronizar a alteração');});}
+}
+async function connect(){
+ try{
+  ref=parent.NexusReading.collection();
+  unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{
+   if(!snap.docs.some(d=>d.id==='initialized')){
+    if(snap.metadata.fromCache){status('Conecte-se para iniciar o diário');return;}
+    if(initializing)return;initializing=true;
+    const initial=loadState();
+    parent.NexusReading.initialize(ref,records(initial)).catch(e=>{initializing=false;status('Erro ao iniciar: '+e.code);});return;
+   }
+   const next={books:[],categories:[],logs:{}};
+   for(const d of snap.docs){const x=d.data();if(x.kind==='book')next.books.push(x.value);else if(x.kind==='category')next.categories.push(x.value);else if(x.kind==='log')next.logs[d.id.slice(4)]=x.value;}
+   next.books.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+   const changed=!ready||JSON.stringify(state)!==JSON.stringify(next);
+   state=next;previous=new Map([...records(next)].map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]));ready=true;
+   status(snap.metadata.hasPendingWrites?'Aguardando sincronização':snap.metadata.fromCache?'Dados locais · aguardando conexão':'Dados sincronizados');
+   if(changed)render();
+  },e=>{ready=false;closeModal();status('Erro de acesso: '+e.code);render();});
+ }catch(e){status('Abra o diário pela conta do Nexus');}
+}
+window.addEventListener('pagehide',()=>{if(unsubscribe)unsubscribe();});
 
 /* ---------- ações de livros ---------- */
 function applyPage(b,n){
@@ -382,26 +415,6 @@ function openDayForm(k){
     <label>Páginas lidas neste dia<input name="pages" type="number" min="0" value="${logPages(k)}"></label>
     <p class="hint">Use 0 para remover o registro deste dia.</p>
   `,fd=>{closeModal();setLog(k,fd.get('pages'));toast('Registro salvo')});
-}
-
-/* ---------- backup ---------- */
-function exportData(){
-  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download=`diario-leitura-${dkey(new Date())}.json`;a.click();
-}
-function importData(file){
-  if(!file)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    try{
-      const s=JSON.parse(r.result);
-      if(!Array.isArray(s.books)||!Array.isArray(s.categories)||!s.logs||typeof s.logs!=='object')throw new Error('inválido');
-      if(!confirm('Substituir os dados atuais pelo backup?'))return;
-      state=s;save();render();toast('Backup importado');
-    }catch(e){toast('Arquivo inválido')}
-  };
-  r.readAsText(file);
 }
 
 /* ---------- componentes ---------- */
@@ -625,6 +638,7 @@ function vCategories(){
 
 /* ---------- render e eventos ---------- */
 function render(){
+  if(!ready){document.getElementById('view').textContent='Aguardando acesso aos dados do diário…';return;}
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   const fns={dashboard:vDashboard,current:vCurrent,wishlist:vWishlist,library:vLibrary,calendar:vCalendar,categories:vCategories};
   document.getElementById('view').innerHTML=fns[view]();
@@ -632,7 +646,7 @@ function render(){
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');
-  if(!t)return;
+  if(!t||!ready)return;
   const a=t.dataset.act,id=t.dataset.id;
   if(a==='bg-close'){if(e.target===t)closeModal();return}
   switch(a){
@@ -656,8 +670,6 @@ document.addEventListener('click',e=>{
     case 'new-cat':openCatForm(null);break;
     case 'edit-cat':openCatForm(id);break;
     case 'del-cat':deleteCategory(id);break;
-    case 'export':exportData();break;
-    case 'import':document.getElementById('import-file').click();break;
   }
 });
 
@@ -671,14 +683,13 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='import-file'){const file=t.files[0];t.value='';importData(file)}
-  else if(t.dataset.filter==='cat'){libFilter.cat=t.value;render()}
+  if(t.dataset.filter==='cat'){libFilter.cat=t.value;render()}
   else if(t.dataset.filter==='status'){libFilter.status=t.value;render()}
   else if(t.matches('input.range')){setPage(t.dataset.id,t.value)}
 });
 
-save();
 render();
+connect();
 </script>
 </body>
 </html>
